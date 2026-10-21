@@ -50,7 +50,7 @@ function render_head($title, $active = '', $withNav = true) {
     echo '<title>SkyPort — ' . h($title) . '</title><link rel="stylesheet" href="style.css"></head><body>';
     echo '<header class="appbar"><div class="brand"><div class="brand-mark">✈</div><div><strong>SkyPort</strong><small>Airport Operations System</small></div></div>';
     if ($withNav && $user) {
-        echo '<div class="who">' . h($user['full_name']) . ' <span>' . h($user['role']) . '</span><span><a href="logout.php" style="color:white">Logout</a></span></div>';
+        echo '<div class="who">' . h($user['full_name']) . ' <span>' . h($user['role']) . '</span></div>';
     }
     echo '</header>';
     if ($withNav) {
