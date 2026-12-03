@@ -1,0 +1,17 @@
+#!/bin/sh
+ME=$(hostname)
+echo "Server  : $ME"
+echo "Koneksi yang dibutuhkan server ini:"
+if [ ! -s /state/conn ]; then
+  echo "  (tidak ada — server ini tidak bergantung pada server lain)"
+else
+  while read -r d s; do
+    case "$s" in
+      NORMAL)    k="TERHUBUNG" ;;
+      TERDAMPAK) k="TERHUBUNG, tetapi server itu sedang TERDAMPAK" ;;
+      *)         k="TIDAK MENJAWAB" ;;
+    esac
+    printf '  -> %-18s %s\n' "$d" "$k"
+  done < /state/conn
+fi
+echo "Status server ini: $(/usr/local/bin/status)"

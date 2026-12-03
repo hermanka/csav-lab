@@ -1,0 +1,19 @@
+#!/bin/sh
+# Setiap 2 detik: tanyakan status setiap server yang dibutuhkan, simpan hasilnya di /state (tmpfs).
+ME=$(hostname)
+DEPS=$(sed -n "s/^$ME:[[:space:]]*//p" /etc/opsview/deps.conf)
+echo "$ME: menyala, memantau koneksi ke: ${DEPS:-(tidak ada)}"
+(
+  while true; do
+    out=""
+    for d in $DEPS; do
+      s=$(echo | nc -w 1 "$d" 8080 2>/dev/null | head -1)
+      [ -z "$s" ] && s="TIDAK-MENJAWAB"
+      out="$out$d $s
+"
+    done
+    printf '%s' "$out" > /state/conn.tmp && mv /state/conn.tmp /state/conn
+    sleep 2
+  done
+) &
+exec nc -lk -p 8080 -e /usr/local/bin/status

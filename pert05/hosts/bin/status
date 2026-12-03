@@ -1,0 +1,3 @@
+#!/bin/sh
+# Satu baris: NORMAL bila semua koneksi yang dibutuhkan sehat, TERDAMPAK bila ada yang bermasalah.
+if [ -f /state/conn ] && grep -qv ' NORMAL$' /state/conn; then echo TERDAMPAK; else echo NORMAL; fi

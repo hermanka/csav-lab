@@ -1,0 +1,193 @@
+# Server tiruan: hanya-baca, tanpa hak istimewa, tanpa port, hanya di jaringan internal.
+# Satu-satunya tempat menulis adalah tmpfs /state (memori container), jadi tidak menyentuh disk host.
+x-hosts: &hostsfile
+  # Nama server dicatat langsung (tanpa DNS) agar server yang dihentikan langsung terdeteksi.
+  ups-dc: 10.55.5.10
+  router-utama: 10.55.5.11
+  switch-t1: 10.55.5.12
+  internet: 10.55.5.13
+  maskapai-cloud: 10.55.5.14
+  db-penumpang: 10.55.5.15
+  db-jadwal: 10.55.5.16
+  srv-checkin: 10.55.5.17
+  kiosk: 10.55.5.18
+  pemindai-gate: 10.55.5.19
+  pengendali-bagasi: 10.55.5.20
+  pc-fids: 10.55.5.21
+  perekam-cctv: 10.55.5.22
+  srv-website: 10.55.5.23
+
+x-host: &host
+  extra_hosts: *hostsfile
+  build: ./hosts
+  image: airport-p5-host
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 16m
+  pids_limit: 16
+  init: true
+  tmpfs: ["/state:mode=1777,size=64k"]
+
+services:
+  portal:
+    build: ./portal
+    container_name: airport-p5-portal
+    volumes:
+      - ./portal:/var/www/html:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - opsview
+
+  opsview:
+    build: ./opsview
+    container_name: airport-p5-opsview
+    volumes:
+      - ./opsview:/var/www/html:ro
+    ports:
+      - "8081:80"
+    environment:
+      API_URL: http://api
+    depends_on:
+      - api
+
+  api:
+    build: ./api
+    container_name: airport-p5-api
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: airport
+      DB_USER: airport
+      DB_PASSWORD: airport
+    volumes:
+      - ./api:/var/www/html:ro
+    extra_hosts: *hostsfile
+    networks:
+      default:
+      airport-lan: { ipv4_address: 10.55.5.2 }
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11
+    container_name: airport-p5-db
+    environment:
+      MARIADB_DATABASE: airport
+      MARIADB_USER: airport
+      MARIADB_PASSWORD: airport
+      MARIADB_ROOT_PASSWORD: rootairport
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h localhost -u airport -pairport --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ups-dc:
+    <<: *host
+    container_name: airport-p5-ups-dc
+    hostname: ups-dc
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.10 }
+
+  router-utama:
+    <<: *host
+    container_name: airport-p5-router-utama
+    hostname: router-utama
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.11 }
+
+  switch-t1:
+    <<: *host
+    container_name: airport-p5-switch-t1
+    hostname: switch-t1
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.12 }
+
+  internet:
+    <<: *host
+    container_name: airport-p5-internet
+    hostname: internet
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.13 }
+
+  maskapai-cloud:
+    <<: *host
+    container_name: airport-p5-maskapai-cloud
+    hostname: maskapai-cloud
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.14 }
+
+  db-penumpang:
+    <<: *host
+    container_name: airport-p5-db-penumpang
+    hostname: db-penumpang
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.15 }
+
+  db-jadwal:
+    <<: *host
+    container_name: airport-p5-db-jadwal
+    hostname: db-jadwal
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.16 }
+
+  srv-checkin:
+    <<: *host
+    container_name: airport-p5-srv-checkin
+    hostname: srv-checkin
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.17 }
+
+  kiosk:
+    <<: *host
+    container_name: airport-p5-kiosk
+    hostname: kiosk
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.18 }
+
+  pemindai-gate:
+    <<: *host
+    container_name: airport-p5-pemindai-gate
+    hostname: pemindai-gate
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.19 }
+
+  pengendali-bagasi:
+    <<: *host
+    container_name: airport-p5-pengendali-bagasi
+    hostname: pengendali-bagasi
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.20 }
+
+  pc-fids:
+    <<: *host
+    container_name: airport-p5-pc-fids
+    hostname: pc-fids
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.21 }
+
+  perekam-cctv:
+    <<: *host
+    container_name: airport-p5-perekam-cctv
+    hostname: perekam-cctv
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.22 }
+
+  srv-website:
+    <<: *host
+    container_name: airport-p5-srv-website
+    hostname: srv-website
+    networks:
+      airport-lan: { ipv4_address: 10.55.5.23 }
+
+networks:
+  airport-lan:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.55.5.0/24
