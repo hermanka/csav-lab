@@ -1,0 +1,6 @@
+#!/bin/sh
+read -r cmd t rest
+case "$cmd" in
+  RUN) /usr/local/bin/attack-all "$t" ;;
+  *) echo "ERR" ;;
+esac

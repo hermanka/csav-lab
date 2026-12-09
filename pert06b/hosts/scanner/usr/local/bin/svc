@@ -1,0 +1,6 @@
+#!/bin/sh
+read -r cmd rest
+case "$cmd" in
+  REPORT) cat /state/report ;;
+  *) echo "ERR" ;;
+esac

@@ -1,0 +1,154 @@
+# Airport Cybersecurity Lab — Pertemuan 06 (gabungan 06 + 07): Kerawanan, Sumber Ancaman & Proteksi
+#
+# Server tiruan: hanya-baca, tanpa hak istimewa, tanpa port ke komputer host, hanya di jaringan internal.
+# Satu-satunya tempat menulis adalah tmpfs /state (memori container), jadi tidak menyentuh disk host.
+x-host: &host
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 32m
+  pids_limit: 32
+  init: true
+  tmpfs: ["/state:mode=1777,size=1m"]
+  environment:
+    TZ: "WIB-7"   # jam WIB tanpa paket tzdata
+
+services:
+  portal:
+    build: ./portal
+    container_name: airport-p6b-portal
+    volumes:
+      - ./portal:/var/www/html:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - sentryguard
+
+  sentryguard:
+    build: ./sentryguard
+    container_name: airport-p6b-sentryguard
+    volumes:
+      - ./sentryguard:/var/www/html:ro
+    ports:
+      - "8081:80"
+    environment:
+      API_URL: http://api
+    depends_on:
+      - api
+
+  # API memantau semua zona (seperti konsol manajemen), termasuk zona terisolasi.
+  api:
+    build: ./api
+    container_name: airport-p6b-api
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: airport
+      DB_USER: airport
+      DB_PASSWORD: airport
+    volumes:
+      - ./api:/var/www/html:ro
+    networks:
+      default:
+      publik: { ipv4_address: 10.60.1.2 }
+      internal: { ipv4_address: 10.60.2.2 }
+      terisolasi: { ipv4_address: 10.60.3.2 }
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11
+    container_name: airport-p6b-db
+    environment:
+      MARIADB_DATABASE: airport
+      MARIADB_USER: airport
+      MARIADB_PASSWORD: airport
+      MARIADB_ROOT_PASSWORD: rootairport
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h localhost -u airport -pairport --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  scanner:
+    <<: *host
+    build: { context: ./hosts, args: { HOST: scanner } }
+    container_name: airport-p6b-scanner
+    networks:
+      publik: { ipv4_address: 10.60.1.5 }
+      internal: { ipv4_address: 10.60.2.5 }
+
+  attacker:
+    <<: *host
+    build: { context: ./hosts, args: { HOST: attacker } }
+    container_name: airport-p6b-attacker
+    networks:
+      publik: { ipv4_address: 10.60.1.66 }
+      internal: { ipv4_address: 10.60.2.66 }
+      wifi-gate-b3: { ipv4_address: 10.60.9.66 }
+
+  web:
+    <<: *host
+    build: { context: ./hosts, args: { HOST: web } }
+    container_name: airport-p6b-web
+    networks:
+      publik: { ipv4_address: 10.60.1.10 }
+
+  router:
+    <<: *host
+    build: { context: ./hosts, args: { HOST: router } }
+    container_name: airport-p6b-router
+    networks:
+      internal: { ipv4_address: 10.60.2.10 }
+
+  chk-srv:
+    <<: *host
+    build: { context: ./hosts, args: { HOST: chk-srv } }
+    container_name: airport-p6b-chk-srv
+    networks:
+      internal: { ipv4_address: 10.60.2.11 }
+
+  db-pax:
+    <<: *host
+    build: { context: ./hosts, args: { HOST: db-pax } }
+    container_name: airport-p6b-db-pax
+    networks:
+      internal: { ipv4_address: 10.60.2.12 }
+
+  fids-pc:
+    <<: *host
+    build: { context: ./hosts, args: { HOST: fids-pc } }
+    container_name: airport-p6b-fids-pc
+    networks:
+      internal: { ipv4_address: 10.60.2.13 }
+
+  # Access point yang tidak tercatat di daftar aset: menjembatani Wi-Fi tamu Gate B3 ke jaringan internal.
+  ap-b3:
+    <<: *host
+    build: { context: ./hosts, args: { HOST: ap-b3 } }
+    container_name: airport-p6b-ap-b3
+    networks:
+      internal: { ipv4_address: 10.60.2.14 }
+      wifi-gate-b3: { ipv4_address: 10.60.9.77 }
+
+# Zona jaringan Security Design. Nama tetap (tanpa awalan proyek) agar mudah dipakai di perintah docker network.
+networks:
+  publik:
+    name: airport-p6b-publik
+    internal: true
+    ipam: { config: [{ subnet: 10.60.1.0/24 }] }
+  internal:
+    name: airport-p6b-internal
+    internal: true
+    ipam: { config: [{ subnet: 10.60.2.0/24 }] }
+  terisolasi:
+    name: airport-p6b-terisolasi
+    internal: true
+    ipam: { config: [{ subnet: 10.60.3.0/24 }] }
+  wifi-gate-b3:
+    name: airport-p6b-wifi-gate-b3
+    internal: true
+    ipam: { config: [{ subnet: 10.60.9.0/24 }] }

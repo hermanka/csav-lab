@@ -1,0 +1,4 @@
+#!/bin/sh
+echo "Mengunduh PortalCMS 3.4.2 ..."; sleep 1
+echo 3.4.2 > /state/version
+echo "Pembaruan selesai: PortalCMS $(cat /state/version)."

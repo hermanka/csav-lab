@@ -1,0 +1,5 @@
+#!/bin/sh
+case "$1" in
+  1.2|1.3) echo "$1" > /state/tls; echo "Koneksi database kini hanya menerima TLS $1 ke atas." ;;
+  *) echo "Cara pakai: tls-min 1.2   (nilai yang diizinkan: 1.2 atau 1.3)"; exit 1 ;;
+esac

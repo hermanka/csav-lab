@@ -1,0 +1,4 @@
+#!/bin/sh
+# ask <alamat> <perintah...> : kirim satu baris perintah ke layanan server lain (port 8080).
+h="$1"; shift
+echo "$*" | nc -w 2 "$h" 8080 2>/dev/null

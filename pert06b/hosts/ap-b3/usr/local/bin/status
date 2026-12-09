@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "TP-LINK_B3F2 — access point di Gate B3"
+echo STATUS | /usr/local/bin/svc | sed "s/^/  /"

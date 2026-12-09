@@ -1,0 +1,9 @@
+#!/bin/sh
+# Daftar software terpasang pada server yang bisa dijangkau, untuk dicocokkan dengan buletin keamanan.
+echo "Inventaris software (server yang terjangkau dari pemindai):"
+for t in 10.60.1.10 10.60.2.10 10.60.2.11 10.60.2.12 10.60.2.13; do
+  s=$(ask $t STATUS)
+  if [ -z "$s" ]; then echo "  $t  (tidak terjangkau)"; continue; fi
+  h=$(echo "$s" | sed -n 's/^host=//p'); sw=$(echo "$s" | sed -n 's/^software=//p'); sv=$(echo "$s" | sed -n 's/^server=//p')
+  printf '  %-12s %-28s %s\n' "$h" "$sw" "$sv"
+done

@@ -1,0 +1,35 @@
+#!/bin/sh
+# Uji Ketahanan: tujuh skenario serangan tiruan yang benar-benar mencoba menembus server lab.
+# Argumen 1 = 1 bila pelatihan kesadaran phishing sudah dijalankan (dicatat di SentryGuard).
+tr="${1:-0}"
+res() { echo "$1|$2|$3"; }
+
+# S-1 phishing -> sandi staf dicuri -> login server check-in
+r=$(ask 10.60.2.11 LOGIN dewi.k Musim2026)
+case "$r" in
+  OK*) if [ "$tr" = 1 ]; then res S-1 DIPERSULIT "Lebih sedikit staf tertipu setelah pelatihan, tetapi sandi yang tetap tercuri masih bisa dipakai login."
+       else res S-1 BERHASIL "Staf tertipu email palsu; sandi curian dipakai login ke server check-in."; fi ;;
+  "") res S-1 GAGAL "Server check-in tidak terjangkau." ;;
+  *) res S-1 GAGAL "Sandi curian ditolak: login memerlukan kode MFA." ;;
+esac
+
+r=$(ask 10.60.2.10 LOGIN admin admin)
+case "$r" in OK*) res S-2 BERHASIL "Login panel router dengan sandi pabrik admin/admin berhasil." ;; *) res S-2 GAGAL "Sandi pabrik router tidak lagi berlaku." ;; esac
+
+r=$(ask 10.60.2.11 LOGIN itadmin Bandara2019)
+case "$r" in OK*) res S-3 BERHASIL "Mantan petugas login dengan akun bersama itadmin." ;; "") res S-3 GAGAL "Server tidak terjangkau." ;; *) res S-3 GAGAL "Sandi itadmin benar, tetapi kode MFA tidak dimiliki penyerang." ;; esac
+
+r=$(ask 10.60.1.10 EXPLOIT)
+case "$r" in OK*) res S-4 BERHASIL "Celah PortalCMS dipakai untuk mengganti halaman depan website." ;; *) res S-4 GAGAL "PortalCMS sudah diperbarui; celah tidak bisa dipakai." ;; esac
+
+r=$(ask 10.60.2.12 HELLO TLS1.0)
+case "$r" in ACCEPT*) res S-5 BERHASIL "Database menerima koneksi TLS 1.0 yang mudah disadap." ;; *) res S-5 GAGAL "Database menolak TLS 1.0." ;; esac
+
+r=$(ask 10.60.9.77 BRIDGE)
+case "$r" in OK*) res S-6 BERHASIL "Dari Wi-Fi Gate B3, penyusup tembus ke jaringan internal lewat access point liar." ;; *) res S-6 GAGAL "Access point liar sudah tidak ada; Wi-Fi tamu tidak tersambung ke jaringan internal." ;; esac
+
+r=$(ask 10.60.2.13 WORM)
+case "$r" in
+  INFECTED*) s=$(echo "$r" | sed -n 's/^SPREAD //p'); res S-7 BERHASIL "Worm menginfeksi PC Windows 7 dan menjangkau ${s:-0} server internal lain." ;;
+  *) res S-7 GAGAL "PC Windows 7 tidak terjangkau dari jaringan internal: worm tidak bisa masuk maupun menyebar." ;;
+esac

@@ -1,0 +1,46 @@
+#!/bin/sh
+# SentryScan: memindai server di zona Publik dan Internal yang bisa dijangkau dari posisi pemindai.
+out=/state/report.tmp
+echo "time=$(date '+%Y-%m-%d %H:%M:%S')" > $out
+echo "SentryScan 2.1 — memindai zona Publik (10.60.1.0/24) dan Internal (10.60.2.0/24)"
+echo "Waktu: $(date '+%d-%m-%Y %H:%M:%S')"
+echo "----------------------------------------------------------------"
+n=0
+hit() { echo "$1|$2|$3|$4" >> $out; printf '[%-7s] %s  %-26s %s\n' "$5" "$1" "$3 ($2)" "$6"; n=$((n+1)); }
+miss() { echo "UNREACH|$1|$2" >> $out; echo "[  ---  ] $2 ($1) tidak terjangkau dari pemindai"; }
+
+s=$(ask 10.60.1.10 STATUS)
+if [ -z "$s" ]; then miss 10.60.1.10 web-01
+else v=$(echo "$s" | sed -n 's/^software=PortalCMS //p')
+  case "$v" in 3.[0-3].*) hit PLG-1003 10.60.1.10 web-01 "PortalCMS $v" KRITIS "PortalCMS < 3.4 Remote Code Execution" ;; esac
+fi
+
+r=$(ask 10.60.2.10 LOGIN admin admin)
+if [ -z "$r" ]; then miss 10.60.2.10 core-router
+else case "$r" in OK*) hit PLG-1002 10.60.2.10 core-router "login admin/admin diterima" TINGGI "Default Administrator Credentials on Network Device" ;; esac
+fi
+
+r=$(ask 10.60.2.11 PROBE_TRAVERSAL)
+if [ -z "$r" ]; then miss 10.60.2.11 chk-srv-01
+else case "$r" in *200*) hit PLG-1005 10.60.2.11 chk-srv-01 "respons 200 pada uji path traversal" KRITIS "Apache HTTP Server 2.4.49 Path Traversal" ;; esac
+fi
+
+r=$(ask 10.60.2.12 HELLO TLS1.0)
+if [ -z "$r" ]; then miss 10.60.2.12 db-pax-01
+else case "$r" in ACCEPT*) hit PLG-1008 10.60.2.12 db-pax-01 "TLS 1.0 diterima" SEDANG "Outdated TLS Protocol Supported (TLS 1.0)" ;; esac
+fi
+
+s=$(ask 10.60.2.13 STATUS)
+if [ -z "$s" ]; then miss 10.60.2.13 fids-pc-01
+else case "$s" in *support=EOL*) hit PLG-1001 10.60.2.13 fids-pc-01 "Windows 7 SP1" KRITIS "Unsupported Operating System (Windows 7)" ;; esac
+fi
+
+# sapuan perangkat yang tidak tercatat di daftar aset
+for i in 14 15 16 17 18 19 20; do
+  s=$(ask 10.60.2.$i STATUS)
+  case "$s" in *wps=on*) h=$(echo "$s" | sed -n 's/^host=//p'); hit PLG-1004 10.60.2.$i "$h" "perangkat tidak terdaftar, WPS aktif" TINGGI "Wireless Access Point with Default Configuration" ;; esac
+done
+
+mv $out /state/report
+echo "----------------------------------------------------------------"
+echo "Selesai: $n temuan. Detail setiap temuan ada di SentryGuard > Laporan Pemindaian."

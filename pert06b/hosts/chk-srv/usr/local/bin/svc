@@ -1,0 +1,14 @@
+#!/bin/sh
+read -r cmd a b rest
+case "$cmd" in
+  STATUS) echo "host=chk-srv-01"; echo "software=CheckPro 5.1"; echo "server=nginx/1.24.0"; echo "role=Server check-in"; echo "zone=$(zone)"; echo "mfa=$(cat /state/mfa)" ;;
+  PROBE_TRAVERSAL) echo "HTTP/1.1 200 OK (halaman default)" ;;
+  LOGIN)
+    ok=0
+    { [ "$a" = itadmin ] && [ "$b" = Bandara2019 ]; } && ok=1
+    { [ "$a" = dewi.k ] && [ "$b" = Musim2026 ]; } && ok=1
+    if [ $ok = 0 ]; then echo "DENY kata sandi salah"
+    elif [ "$(cat /state/mfa)" = on ]; then echo "DENY sandi benar, tetapi kode MFA tidak ada"
+    else echo "OK login $a berhasil"; fi ;;
+  *) echo "ERR perintah tidak dikenal" ;;
+esac

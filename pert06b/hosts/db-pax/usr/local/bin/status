@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "db-pax-01 — Database penumpang"
+echo STATUS | /usr/local/bin/svc | sed "s/^/  /"

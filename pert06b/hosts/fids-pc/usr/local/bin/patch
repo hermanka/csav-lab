@@ -1,0 +1,5 @@
+#!/bin/sh
+echo "Memeriksa pembaruan Windows ..."; sleep 1
+echo "TIDAK ADA PEMBARUAN: Windows 7 sudah tidak didukung vendor (end of life)."
+echo "Celah ini tidak bisa ditutup dengan pembaruan. Gunakan kontrol pengganti."
+exit 1

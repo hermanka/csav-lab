@@ -1,0 +1,13 @@
+#!/bin/sh
+# Zona jaringan tempat server ini terhubung, dibaca dari alamat IP-nya sendiri.
+z=""
+for ip in $(ip -4 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1); do
+  case "$ip" in
+    10.60.1.*) z="$z Publik" ;;
+    10.60.2.*) z="$z Internal" ;;
+    10.60.3.*) z="$z Terisolasi" ;;
+    10.60.9.*) z="$z Wi-Fi-Gate-B3" ;;
+  esac
+done
+z=$(echo $z)
+echo "${z:-tanpa-jaringan}"

@@ -1,0 +1,9 @@
+#!/bin/sh
+read -r cmd a b rest
+case "$cmd" in
+  STATUS) echo "host=db-pax-01"; echo "software=PaxDB 9.2"; echo "role=Database penumpang"; echo "zone=$(zone)"; echo "tls_min=$(cat /state/tls)" ;;
+  HELLO)
+    v=$(echo "$a" | sed 's/TLS//')
+    if awk "BEGIN{exit !($v >= $(cat /state/tls))}"; then echo "ACCEPT koneksi $a diterima"; else echo "REJECT $a ditolak, minimal TLS$(cat /state/tls)"; fi ;;
+  *) echo "ERR perintah tidak dikenal" ;;
+esac

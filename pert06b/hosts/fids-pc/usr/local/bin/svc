@@ -1,0 +1,10 @@
+#!/bin/sh
+read -r cmd a b rest
+case "$cmd" in
+  STATUS) echo "host=fids-pc-01"; echo "software=Windows 7 SP1 (tiruan)"; echo "support=EOL"; echo "role=PC pengendali layar jadwal"; echo "zone=$(zone)" ;;
+  WORM) echo "INFECTED PC Windows 7 terinfeksi worm"
+    n=0
+    for t in 10.60.2.10 10.60.2.11 10.60.2.12; do echo STATUS | nc -w 1 $t 8080 >/dev/null 2>&1 && n=$((n+1)); done
+    echo "SPREAD $n" ;;
+  *) echo "ERR perintah tidak dikenal" ;;
+esac

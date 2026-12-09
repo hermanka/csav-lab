@@ -1,0 +1,7 @@
+#!/bin/sh
+read -r cmd a b rest
+case "$cmd" in
+  STATUS) echo "host=web-01"; echo "software=PortalCMS $(cat /state/version)"; echo "server=Apache/2.4.58"; echo "role=Server website"; echo "zone=$(zone)" ;;
+  EXPLOIT) case "$(cat /state/version)" in 3.[0-3].*) echo "OK halaman depan berhasil diganti" ;; *) echo "DENY celah sudah ditutup" ;; esac ;;
+  *) echo "ERR perintah tidak dikenal" ;;
+esac

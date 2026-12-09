@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "web-01 — Server website"
+echo STATUS | /usr/local/bin/svc | sed "s/^/  /"

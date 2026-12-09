@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "chk-srv-01 — Server check-in"
+echo STATUS | /usr/local/bin/svc | sed "s/^/  /"

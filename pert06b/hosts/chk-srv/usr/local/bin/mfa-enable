@@ -1,0 +1,3 @@
+#!/bin/sh
+echo on > /state/mfa
+echo "MFA diaktifkan: setiap login ke server check-in kini memerlukan kode dari aplikasi di HP."

@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "fids-pc-01 — PC pengendali layar jadwal"
+echo STATUS | /usr/local/bin/svc | sed "s/^/  /"
